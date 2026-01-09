@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { openSync, closeSync } from 'node:fs';
 import ProcessTracker from './ProcessTracker.js';
 import TtyOutputReader from './TtyOutputReader.js';
+import WindowManager from './WindowManager.js';
 
 /**
  * CommandExecutor handles sending commands to iTerm2 via AppleScript.
@@ -18,35 +19,42 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 class CommandExecutor {
   private _execPromise: typeof execPromise;
+  private windowManager: WindowManager;
 
   constructor(execPromiseOverride?: typeof execPromise) {
     this._execPromise = execPromiseOverride || execPromise;
+    this.windowManager = WindowManager.getInstance();
   }
 
   /**
    * Executes a command in the iTerm2 terminal.
    * 
    * This method handles both single-line and multiline commands by:
-   * 1. Properly escaping the command string for AppleScript
-   * 2. Using different AppleScript approaches based on whether the command contains newlines
-   * 3. Waiting for the command to complete execution
-   * 4. Retrieving the terminal output after command execution
+   * 1. Ensuring a dedicated window exists for MCP operations
+   * 2. Properly escaping the command string for AppleScript
+   * 3. Using different AppleScript approaches based on whether the command contains newlines
+   * 4. Waiting for the command to complete execution
+   * 5. Retrieving the terminal output after command execution
    * 
    * @param command The command to execute (can contain newlines)
    * @returns A promise that resolves to the terminal output after command execution
    */
   async executeCommand(command: string): Promise<string> {
+    // Ensure dedicated window exists before executing
+    await this.windowManager.ensureWindow();
+    
     const escapedCommand = this.escapeForAppleScript(command);
+    const windowTarget = this.windowManager.getTellTarget();
     
     try {
       // Check if this is a multiline command (which would have been processed differently)
       if (command.includes('\n')) {
         // For multiline text, we use parentheses around our prepared string expression
         // This allows AppleScript to evaluate the string concatenation expression
-        await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current window to write text (${escapedCommand})'`);
+        await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current tab of ${windowTarget} to write text (${escapedCommand})'`);
       } else {
         // For single line commands, we can use the standard approach with quoted strings
-        await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current window to write text "${escapedCommand}"'`);
+        await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current tab of ${windowTarget} to write text "${escapedCommand}"'`);
       }
       
       // Wait until iTerm2 reports that command processing is complete
@@ -193,8 +201,9 @@ class CommandExecutor {
   }
 
   private async retrieveTtyPath(): Promise<string> {
+    const windowTarget = this.windowManager.getTellTarget();
     try {
-      const { stdout } = await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current window to get tty'`);
+      const { stdout } = await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current tab of ${windowTarget} to get tty'`);
       return stdout.trim();
     } catch (error: unknown) {
       throw new Error(`Failed to retrieve TTY path: ${(error as Error).message}`);
@@ -202,8 +211,9 @@ class CommandExecutor {
   }
 
   private async isProcessing(): Promise<boolean> {
+    const windowTarget = this.windowManager.getTellTarget();
     try {
-      const { stdout } = await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current window to get is processing'`);
+      const { stdout } = await this._execPromise(`/usr/bin/osascript -e 'tell application "iTerm2" to tell current session of current tab of ${windowTarget} to get is processing'`);
       return stdout.trim() === 'true';
     } catch (error: unknown) {
       throw new Error(`Failed to check processing status: ${(error as Error).message}`);

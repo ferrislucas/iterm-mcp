@@ -1,5 +1,6 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
+import WindowManager from './WindowManager.js';
 
 const execPromise = promisify(exec);
 
@@ -14,9 +15,12 @@ export default class TtyOutputReader {
   }
 
   static async retrieveBuffer(): Promise<string> {
+    const windowManager = WindowManager.getInstance();
+    const windowTarget = windowManager.getTellTarget();
+    
     const ascript = `
       tell application "iTerm2"
-        tell front window
+        tell ${windowTarget}
           tell current session of current tab
             set numRows to number of rows
             set allContent to contents

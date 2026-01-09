@@ -1,15 +1,25 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
+import WindowManager from './WindowManager.js';
 
 const execPromise = promisify(exec);
 
 class SendControlCharacter {
+  private windowManager: WindowManager;
+
+  constructor() {
+    this.windowManager = WindowManager.getInstance();
+  }
+
   // This method is added for testing purposes
   protected async executeCommand(command: string): Promise<void> {
     await execPromise(command);
   }
 
   async send(letter: string): Promise<void> {
+    // Ensure dedicated window exists
+    await this.windowManager.ensureWindow();
+    
     let controlCode: number;
     
     // Handle special cases for telnet escape sequences
@@ -33,10 +43,12 @@ class SendControlCharacter {
       controlCode = letter.charCodeAt(0) - 64;
     }
 
+    const windowTarget = this.windowManager.getTellTarget();
+
     // AppleScript to send the control character
     const ascript = `
       tell application "iTerm2"
-        tell front window
+        tell ${windowTarget}
           tell current session of current tab
             -- Send the control character
             write text (ASCII character ${controlCode})
