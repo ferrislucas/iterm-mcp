@@ -37,7 +37,6 @@ A Model Context Protocol server that provides access to your iTerm2 session.
 To use with Claude Desktop, add the server config:
 
 On macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-On Windows: `%APPDATA%/Claude/claude_desktop_config.json`
 
 ```json
 {
