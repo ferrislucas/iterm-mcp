@@ -62,6 +62,59 @@ npx -y @smithery/cli install iterm-mcp --client claude
 ```
 [![smithery badge](https://smithery.ai/badge/iterm-mcp)](https://smithery.ai/server/iterm-mcp)
 
+## Configuration
+
+### Command Logging
+
+iterm-mcp can optionally log every command it executes to a file. Logging is disabled by default and is enabled by setting the `ITERM_MCP_LOG_FILE` environment variable.
+
+| Environment variable | Description |
+|---|---|
+| `ITERM_MCP_LOG_FILE` | Path to the log file. Supports `~/` prefix. Logging is disabled when unset. |
+| `ITERM_MCP_LOG_FORMAT` | Format string for log entries. Optional, see below. |
+
+**`ITERM_MCP_LOG_FORMAT` placeholders:**
+
+| Placeholder | Value |
+|---|---|
+| `{timestamp}` | ISO 8601 timestamp in UTC (e.g. `2026-03-07T10:39:08.000Z`) |
+| `{unix}` | Unix timestamp in seconds (e.g. `1741342748`) |
+| `{command}` | The command that was executed |
+
+Default format: `[{timestamp}] {command}`
+
+**Example config with logging enabled:**
+
+```json
+{
+  "mcpServers": {
+    "iterm-mcp": {
+      "command": "npx",
+      "args": ["-y", "iterm-mcp"],
+      "env": {
+        "ITERM_MCP_LOG_FILE": "~/.iterm-mcp.log"
+      }
+    }
+  }
+}
+```
+
+**Example with a custom zsh-style format:**
+
+```json
+{
+  "env": {
+    "ITERM_MCP_LOG_FILE": "~/.iterm-mcp.log",
+    "ITERM_MCP_LOG_FORMAT": ": {unix};{command}"
+  }
+}
+```
+
+This produces entries like:
+```
+: 1741342748;ls -la
+```
+
 ## Development
 
 Install dependencies:
