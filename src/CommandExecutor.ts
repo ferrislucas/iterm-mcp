@@ -13,13 +13,23 @@ import TtyOutputReader from './TtyOutputReader.js';
  * concatenation with explicit line breaks rather than trying to embed newlines directly
  * in the AppleScript string.
  * 
- * Command logging: Set the ITERM_MCP_LOG_FILE environment variable to a file path to
- * enable logging of all commands executed via this tool. Defaults to no logging.
- * Example: ITERM_MCP_LOG_FILE=~/.iterm-mcp.log
+ * Command logging:
+ *   ITERM_MCP_LOG_FILE   - Path to log file. Logging is disabled when unset.
+ *                          Supports ~/ prefix for home directory expansion.
+ *                          Example: ITERM_MCP_LOG_FILE=~/.iterm-mcp.log
+ * 
+ *   ITERM_MCP_LOG_FORMAT - Optional format string for log entries.
+ *                          Placeholders: {timestamp} (ISO 8601 UTC), {unix} (seconds), {command}
+ *                          Default: "[{timestamp}] {command}"
+ *                          Examples:
+ *                            zsh-style:   ": {unix};{command}"
+ *                            minimal:     "{command}"
  */
 
 const execPromise = promisify(exec);
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+const DEFAULT_LOG_FORMAT = '[{timestamp}] {command}';
 
 function resolveLogPath(logFile: string): string {
   if (logFile.startsWith('~/')) {
@@ -28,12 +38,21 @@ function resolveLogPath(logFile: string): string {
   return logFile;
 }
 
+function formatLogEntry(command: string): string {
+  const format = process.env.ITERM_MCP_LOG_FORMAT ?? DEFAULT_LOG_FORMAT;
+  const now = new Date();
+  return format
+    .replace('{timestamp}', now.toISOString())
+    .replace('{unix}', Math.floor(now.getTime() / 1000).toString())
+    .replace('{command}', command);
+}
+
 function logCommand(command: string): void {
   const logFile = process.env.ITERM_MCP_LOG_FILE;
   if (!logFile) return;
   try {
     const resolvedPath = resolveLogPath(logFile);
-    const entry = `[${new Date().toISOString()}] ${command}\n`;
+    const entry = formatLogEntry(command) + '\n';
     appendFileSync(resolvedPath, entry, 'utf8');
   } catch {
     // Silently ignore logging errors to avoid disrupting command execution
