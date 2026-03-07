@@ -53,6 +53,34 @@ On Windows: `%APPDATA%/Claude/claude_desktop_config.json`
 }
 ```
 
+### Installing globally via npm
+
+As an alternative to npx, you can install iterm-mcp globally for a stable binary path. This requires npm, which can be installed via [Homebrew](https://brew.sh):
+
+```bash
+brew install node
+```
+
+Then install iterm-mcp globally:
+
+```bash
+npm install -g iterm-mcp
+```
+
+Then point Claude Desktop directly at the binary:
+
+```json
+{
+  "mcpServers": {
+    "iterm-mcp": {
+      "command": "/opt/homebrew/bin/iterm-mcp"
+    }
+  }
+}
+```
+
+> **Note:** The binary location depends on your npm prefix. Run `npm bin -g` to find yours. On Apple Silicon Macs with Homebrew-managed npm it is typically `/opt/homebrew/bin/iterm-mcp`, on Intel Macs `/usr/local/bin/iterm-mcp`.
+
 ### Installing via Smithery
 
 To install iTerm2 for Claude Desktop automatically via [Smithery](https://smithery.ai/server/iterm-mcp):
