@@ -1,5 +1,5 @@
 # iterm-mcp 
-A Model Context Protocol server that provides access to your iTerm session.
+A Model Context Protocol server that provides access to your iTerm2 session.
 
 ![Main Image](.github/images/demo.gif)
 
@@ -7,7 +7,7 @@ A Model Context Protocol server that provides access to your iTerm session.
 
 **Efficient Token Use:** iterm-mcp gives the model the ability to inspect only the output that the model is interested in. The model typically only wants to see the last few lines of output even for long running commands. 
 
-**Natural Integration:** You share iTerm with the model. You can ask questions about what's on the screen, or delegate a task to the model and watch as it performs each step.
+**Natural Integration:** You share iTerm2 with the model. You can ask questions about what's on the screen, or delegate a task to the model and watch as it performs each step.
 
 **Full Terminal Control and REPL support:** The model can start and interact with REPL's as well as send control characters like ctrl-c, ctrl-z, etc.
 
@@ -22,9 +22,9 @@ A Model Context Protocol server that provides access to your iTerm session.
 * For multi-step tasks, you may need to interrupt the model if it goes off track. Start with smaller, focused tasks until you're familiar with how the model behaves. 
 
 ### Tools
-- `write_to_terminal` - Writes to the active iTerm terminal, often used to run a command. Returns the number of lines of output produced by the command.
-- `read_terminal_output` - Reads the requested number of lines from the active iTerm terminal.
-- `send_control_character` - Sends a control character to the active iTerm terminal.
+- `write_to_terminal` - Writes to the active iTerm2 terminal, often used to run a command. Returns the number of lines of output produced by the command.
+- `read_terminal_output` - Reads the requested number of lines from the active iTerm2 terminal.
+- `send_control_character` - Sends a control character to the active iTerm2 terminal.
 
 ### Requirements
 
@@ -55,7 +55,7 @@ On Windows: `%APPDATA%/Claude/claude_desktop_config.json`
 
 ### Installing via Smithery
 
-To install iTerm for Claude Desktop automatically via [Smithery](https://smithery.ai/server/iterm-mcp):
+To install iTerm2 for Claude Desktop automatically via [Smithery](https://smithery.ai/server/iterm-mcp):
 
 ```bash
 npx -y @smithery/cli install iterm-mcp --client claude
