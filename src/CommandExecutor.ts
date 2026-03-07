@@ -1,6 +1,7 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
-import { openSync, closeSync } from 'node:fs';
+import { openSync, closeSync, appendFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import ProcessTracker from './ProcessTracker.js';
 import TtyOutputReader from './TtyOutputReader.js';
 
@@ -11,10 +12,52 @@ import TtyOutputReader from './TtyOutputReader.js';
  * when dealing with newlines in command strings. The approach uses AppleScript string 
  * concatenation with explicit line breaks rather than trying to embed newlines directly
  * in the AppleScript string.
+ * 
+ * Command logging:
+ *   ITERM_MCP_LOG_FILE   - Path to log file. Logging is disabled when unset.
+ *                          Supports ~/ prefix for home directory expansion.
+ *                          Example: ITERM_MCP_LOG_FILE=~/.iterm-mcp.log
+ * 
+ *   ITERM_MCP_LOG_FORMAT - Optional format string for log entries.
+ *                          Placeholders: {timestamp} (ISO 8601 UTC), {unix} (seconds), {command}
+ *                          Default: "[{timestamp}] {command}"
+ *                          Examples:
+ *                            zsh-style:   ": {unix};{command}"
+ *                            minimal:     "{command}"
  */
 
 const execPromise = promisify(exec);
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+const DEFAULT_LOG_FORMAT = '[{timestamp}] {command}';
+
+function resolveLogPath(logFile: string): string {
+  if (logFile.startsWith('~/')) {
+    return homedir() + logFile.slice(1);
+  }
+  return logFile;
+}
+
+function formatLogEntry(command: string): string {
+  const format = process.env.ITERM_MCP_LOG_FORMAT ?? DEFAULT_LOG_FORMAT;
+  const now = new Date();
+  return format
+    .replace('{timestamp}', now.toISOString())
+    .replace('{unix}', Math.floor(now.getTime() / 1000).toString())
+    .replace('{command}', command);
+}
+
+function logCommand(command: string): void {
+  const logFile = process.env.ITERM_MCP_LOG_FILE;
+  if (!logFile) return;
+  try {
+    const resolvedPath = resolveLogPath(logFile);
+    const entry = formatLogEntry(command) + '\n';
+    appendFileSync(resolvedPath, entry, 'utf8');
+  } catch {
+    // Silently ignore logging errors to avoid disrupting command execution
+  }
+}
 
 class CommandExecutor {
   private _execPromise: typeof execPromise;
@@ -36,6 +79,7 @@ class CommandExecutor {
    * @returns A promise that resolves to the terminal output after command execution
    */
   async executeCommand(command: string): Promise<string> {
+    logCommand(command);
     const escapedCommand = this.escapeForAppleScript(command);
     
     try {
