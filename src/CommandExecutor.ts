@@ -1,6 +1,7 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
-import { openSync, closeSync } from 'node:fs';
+import { openSync, closeSync, appendFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import ProcessTracker from './ProcessTracker.js';
 import TtyOutputReader from './TtyOutputReader.js';
 
@@ -11,10 +12,33 @@ import TtyOutputReader from './TtyOutputReader.js';
  * when dealing with newlines in command strings. The approach uses AppleScript string 
  * concatenation with explicit line breaks rather than trying to embed newlines directly
  * in the AppleScript string.
+ * 
+ * Command logging: Set the ITERM_MCP_LOG_FILE environment variable to a file path to
+ * enable logging of all commands executed via this tool. Defaults to no logging.
+ * Example: ITERM_MCP_LOG_FILE=~/.iterm-mcp.log
  */
 
 const execPromise = promisify(exec);
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+function resolveLogPath(logFile: string): string {
+  if (logFile.startsWith('~/')) {
+    return homedir() + logFile.slice(1);
+  }
+  return logFile;
+}
+
+function logCommand(command: string): void {
+  const logFile = process.env.ITERM_MCP_LOG_FILE;
+  if (!logFile) return;
+  try {
+    const resolvedPath = resolveLogPath(logFile);
+    const entry = `[${new Date().toISOString()}] ${command}\n`;
+    appendFileSync(resolvedPath, entry, 'utf8');
+  } catch {
+    // Silently ignore logging errors to avoid disrupting command execution
+  }
+}
 
 class CommandExecutor {
   private _execPromise: typeof execPromise;
@@ -36,6 +60,7 @@ class CommandExecutor {
    * @returns A promise that resolves to the terminal output after command execution
    */
   async executeCommand(command: string): Promise<string> {
+    logCommand(command);
     const escapedCommand = this.escapeForAppleScript(command);
     
     try {
