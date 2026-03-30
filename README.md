@@ -32,6 +32,10 @@ A Model Context Protocol server that provides access to your iTerm session.
 * Node version 18 or greater
 
 
+## Hosted deployment
+
+A hosted deployment is available on [Fronteir AI](https://fronteir.ai/mcp/ferrislucas-iterm-mcp).
+
 ## Installation
 
 To use with Claude Desktop, add the server config:
