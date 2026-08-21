@@ -60,7 +60,7 @@ To install iTerm for Claude Desktop automatically via [Smithery](https://smither
 ```bash
 npx -y @smithery/cli install iterm-mcp --client claude
 ```
-[![smithery badge](https://smithery.ai/badge/iterm-mcp)](https://smithery.ai/server/iterm-mcp)
+[![Listed on Skillselion](https://skillselion.com/badge/mcp/tool/io.github.ferrislucas/iterm-mcp.svg)](https://skillselion.com/mcp/tool/io.github.ferrislucas/iterm-mcp)
 
 ## Development
 
